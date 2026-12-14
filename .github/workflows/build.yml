@@ -1,10 +1,10 @@
-name: Build PDF Reader 1.6 (arm64)
+name: Build PDF Reader 1.7 (arm64)
 
 on:
   push:
     branches: [main, master]
     paths:
-      - 'pdf-reader-v1.6.zip'
+      - 'pdf-reader-v1.7.zip'
       - '.github/workflows/build.yml'
   workflow_dispatch:
 
@@ -18,9 +18,9 @@ jobs:
 
       - name: Verify and extract source zip
         run: |
-          test -f pdf-reader-v1.6.zip
+          test -f pdf-reader-v1.7.zip
           mkdir -p build-src
-          unzip -q -o pdf-reader-v1.6.zip -d build-src
+          unzip -q -o pdf-reader-v1.7.zip -d build-src
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -33,11 +33,14 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install Android SDK Platform 35 & Build Tools
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDK_MGR="$(command -v sdkmanager || find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f | sort -V | tail -n 1)"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          yes | "$SDK_MGR" --licenses > /dev/null 2>&1 || true
+          "$SDK_MGR" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Set up Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
@@ -53,12 +56,11 @@ jobs:
         run: gradle --no-daemon :app:assembleDebug -Pandroid.injected.build.abi=arm64-v8a
 
       - name: Prepare versioned APK artifact
-        run: cp build-src/app/build/outputs/apk/debug/app-debug.apk pdf-reader-v1.6-arm64.apk
+        run: cp build-src/app/build/outputs/apk/debug/app-debug.apk pdf-reader-v1.7-arm64.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: pdf-reader-v1.6-arm64
-          path: pdf-reader-v1.6-arm64.apk
+          name: pdf-reader-v1.7-arm64
+          path: pdf-reader-v1.7-arm64.apk
           retention-days: 30
-          
